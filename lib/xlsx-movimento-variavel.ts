@@ -39,7 +39,7 @@ export interface LinhaMovimento {
   nome: string;
   matricula: string;
   /** um texto por verba, na mesma ordem da lista de verbas (ex.: "140,29" ou "06:34"; null = célula vazia). O modelo da contabilidade usa só texto. */
-  valores: (string | null)[];
+  valores: (string | number | null)[];
 }
 
 function xmlEsc(s: string): string {
@@ -177,6 +177,11 @@ export function gerarXlsxMovimentoVariavel(linhas: LinhaMovimento[], verbas: Ver
     if (l.matricula) celulas.push(celulaTexto(`C${r}`, l.matricula)); // texto: mantém o zero à esquerda
     l.valores.forEach((v, i) => {
       if (v === null || v === undefined || v === "") return;
+      if (typeof v === "number") {
+        if (!Number.isFinite(v)) return;
+        celulas.push(`<c r="${letraColuna(3 + i)}${r}"><v>${Number(v.toFixed(2))}</v></c>`);
+        return;
+      }
       celulas.push(celulaTexto(`${letraColuna(3 + i)}${r}`, v));
     });
     linhasXml += `<row r="${r}" spans="1:${totalColunas}">${celulas.join("")}</row>`;
