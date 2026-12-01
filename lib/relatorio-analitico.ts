@@ -3,7 +3,7 @@ import type { Colaborador, Empresa, FolhaCompetencia, FolhaLancamento, FolhaTipo
 import { colaboradorAtivoFolha } from "@/lib/folha-calculos";
 import { carregarPontoComHeranca } from "@/lib/ponto-herdado";
 import type { ColunaRel, GrupoRel, LinhaRel, OpcaoEscopo, RelatorioAnalitico } from "@/lib/relatorio-analitico-tipos";
-import type { LinhaMovimento, VerbaModelo } from "@/lib/xlsx-movimento-variavel";
+import { VERBAS_MODELO, type LinhaMovimento, type VerbaModelo } from "@/lib/xlsx-movimento-variavel";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -288,24 +288,10 @@ function codigoDoTipo(t: FolhaTipo): string {
   return m ? codigoNormalizado(m[1]) : "";
 }
 
-// Colunas EXATAS do arquivo padrão de importação (modelo atual da contabilidade), na ordem dele.
-// Atenção: o cabeçalho do 431 tem UM espaço só antes do último traço; os demais têm dois.
-// O sistema que importa recusa cabeçalho diferente e coluna que não existe no padrão.
-const COLUNAS_PADRAO: VerbaModelo[] = [
-  { codigo: "8", cabecalho: "8 - adicional noturno 20%  - Referência" },
-  { codigo: "17", cabecalho: "17 - hora extra 50%  - Referência" },
-  { codigo: "22", cabecalho: "22 - hora extra 100%  - Referência" },
-  { codigo: "42", cabecalho: "42 - comissão s/ vendas  - Valor" },
-  { codigo: "107", cabecalho: "107 - desconto farmácia  - Valor" },
-  { codigo: "431", cabecalho: "431 - desconto de vale avulso - Valor" },
-  { codigo: "442", cabecalho: "442 - gratificação - folha  - Valor" },
-  { codigo: "503", cabecalho: "503 - reposição desconto indevido - Valor" },
-  { codigo: "170", cabecalho: "170 - assistência médica total pago pela empresa  - Valor" },
-  { codigo: "183", cabecalho: "183 - vale transporte custo da empresa  - Valor" },
-  { codigo: "555", cabecalho: "555 - reembolso de despesas  - Valor" },
-  { codigo: "587", cabecalho: "587 - ote  - Valor" },
-  { codigo: "608", cabecalho: "608 - desconto gympass / wellhub  - Valor" },
-];
+// Colunas EXATAS do modelo da contabilidade (arquivo MovVariavel_13.xlsx), na ordem dele.
+// Atenção: os espaços do cabeçalho são copiados letra por letra do modelo (alguns têm dois, outros um).
+// O sistema que importa recusa cabeçalho diferente e coluna que não existe no modelo.
+const COLUNAS_PADRAO: VerbaModelo[] = VERBAS_MODELO;
 
 function formatarDocumento(d: string): string {
   const n = d.replace(/\D/g, "");
@@ -314,13 +300,24 @@ function formatarDocumento(d: string): string {
   return d.trim();
 }
 
+// a matrícula vai exatamente como está no cadastro (o modelo mantém o zero à esquerda, ex.: 050)
 function matriculaSemZeros(m: string): string {
-  const t = m.trim();
-  return /^\d+$/.test(t) ? String(Number(t)) : t;
+  return m.trim();
 }
 
+// número da folha em texto, como no modelo: dinheiro "140,29"; horas "06:34"
+function textoDaColuna(n: number | null, cabecalho: string): string | null {
+  if (n === null || !Number.isFinite(n)) return null;
+  if (/Refer[eê]ncia/i.test(cabecalho)) {
+    const min = Math.round(n * 60);
+    return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  }
+  return n.toFixed(2).replace(".", ",");
+}
+
+// nome em maiúsculas, como no modelo (mantém os acentos)
 function semAcento(n: string): string {
-  return n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+  return n.toUpperCase().replace(/\s+/g, " ").trim();
 }
 
 // valor numérico de uma célula da folha (horas "04:15" viram 4,25; texto que não é número fica de fora)
@@ -447,7 +444,7 @@ export async function montarMovimentoVariavel(
         if (r.ignorado) ignorados.add(t.nome.trim());
         if (r.n !== null) soma = (soma ?? 0) + r.n;
       }
-      return soma;
+      return textoDaColuna(soma, col.cabecalho);
     }),
   }));
 

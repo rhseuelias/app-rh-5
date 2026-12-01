@@ -16,16 +16,16 @@ export const COLUNAS_FIXAS = ["CPF", "Nome", "Matricula"];
 // As verbas do modelo, na ordem do arquivo. O texto do cabeçalho é copiado
 // letra por letra do modelo (note os dois espaços antes do último traço).
 export const VERBAS_MODELO: VerbaModelo[] = [
-  { codigo: "17", cabecalho: "17 - hora extra 50%  - Referência" },
-  { codigo: "22", cabecalho: "22 - hora extra 100%  - Referência" },
+  { codigo: "107", cabecalho: "107 - desconto farmácia - Valor" },
   { codigo: "42", cabecalho: "42 - comissão s/ vendas  - Valor" },
-  { codigo: "107", cabecalho: "107 - desconto farmácia  - Valor" },
-  { codigo: "385", cabecalho: "385 - desconto quebra de caixa  - Valor" },
   { codigo: "431", cabecalho: "431 - desconto de vale avulso - Valor" },
+  { codigo: "17", cabecalho: "17 - hora extra 50%  - Referência" },
+  { codigo: "183", cabecalho: "183 - vale transporte custo da empresa - Valor" },
+  { codigo: "170", cabecalho: "170 - assistência médica total pago pela empresa - Valor" },
+  { codigo: "385", cabecalho: "385 - desconto quebra de caixa  - Valor" },
+  { codigo: "555", cabecalho: "555 - reembolso de despesas - Valor" },
   { codigo: "442", cabecalho: "442 - gratificação - folha  - Valor" },
-  { codigo: "170", cabecalho: "170 - assistência médica total pago pela empresa  - Valor" },
-  { codigo: "183", cabecalho: "183 - vale transporte custo da empresa  - Valor" },
-  { codigo: "555", cabecalho: "555 - reembolso de despesas  - Valor" },
+  { codigo: "22", cabecalho: "22 - hora extra 100%  - Referência" },
 ];
 
 // largura das 3 primeiras colunas (CPF, Nome, Matricula); as das verbas acompanham o tamanho do cabeçalho
@@ -38,8 +38,8 @@ export interface LinhaMovimento {
   cpf: string;
   nome: string;
   matricula: string;
-  /** um valor por verba, na mesma ordem da lista de verbas usada para gerar o arquivo (null = célula vazia) */
-  valores: (number | null)[];
+  /** um texto por verba, na mesma ordem da lista de verbas (ex.: "140,29" ou "06:34"; null = célula vazia). O modelo da contabilidade usa só texto. */
+  valores: (string | null)[];
 }
 
 function xmlEsc(s: string): string {
@@ -176,8 +176,8 @@ export function gerarXlsxMovimentoVariavel(linhas: LinhaMovimento[], verbas: Ver
     if (l.nome) celulas.push(celulaTexto(`B${r}`, l.nome));
     if (l.matricula) celulas.push(celulaTexto(`C${r}`, l.matricula)); // texto: mantém o zero à esquerda
     l.valores.forEach((v, i) => {
-      if (v === null || v === undefined || !Number.isFinite(v)) return;
-      celulas.push(`<c r="${letraColuna(3 + i)}${r}"><v>${Number(v.toFixed(2))}</v></c>`);
+      if (v === null || v === undefined || v === "") return;
+      celulas.push(celulaTexto(`${letraColuna(3 + i)}${r}`, v));
     });
     linhasXml += `<row r="${r}" spans="1:${totalColunas}">${celulas.join("")}</row>`;
   });
