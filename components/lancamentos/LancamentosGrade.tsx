@@ -13,6 +13,7 @@ import {
   salvarCelulaLancamento,
   salvarPontoLancamento,
 } from "@/lib/actions-lancamentos";
+import BotaoBaixarExcel from "@/components/lancamentos/BotaoBaixarExcel";
 import ImportarArquivoFolha from "@/components/lancamentos/ImportarArquivoFolha";
 
 export type GrupoRubrica = "provento" | "desconto";
@@ -667,13 +668,12 @@ export default function LancamentosGrade({
         >
           Relatório analítico
         </Link>
-        <button
-          type="button"
-          onClick={() => setImportando(true)}
-          className="rounded-md bg-white px-3 py-1.5 text-[12.5px] font-semibold text-ink-900 transition-colors hover:bg-white/90"
-        >
-          Importar arquivo
-        </button>
+        <BotaoBaixarExcel
+          competencia={competencia}
+          escopo={filtro}
+          texto="⬇ Exportar arquivo"
+          classe="rounded-md bg-white px-3 py-1.5 text-[12.5px] font-semibold text-ink-900 transition-colors hover:bg-white/90 disabled:opacity-60"
+        />
         <button
           type="button"
           onClick={() => setGaveta(true)}

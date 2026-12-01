@@ -1,9 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Baixa o Excel "Movimento Variável" (modelo da contabilidade) e mostra avisos/erros na tela.
-export default function BotaoBaixarExcel({ competencia, escopo }: { competencia: string; escopo: string }) {
+export default function BotaoBaixarExcel({
+  competencia,
+  escopo,
+  automatico = false,
+  texto = "⬇ Baixar Excel",
+  classe = "btn-secondary !text-sm !py-2 disabled:opacity-60",
+}: {
+  competencia: string;
+  escopo: string;
+  /** baixa o arquivo sozinho assim que o botão aparece (usado depois de importar um arquivo na folha) */
+  automatico?: boolean;
+  texto?: string;
+  classe?: string;
+}) {
+  const jaBaixou = useRef(false);
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [avisos, setAvisos] = useState<string[]>([]);
@@ -43,6 +57,14 @@ export default function BotaoBaixarExcel({ competencia, escopo }: { competencia:
     }
   }
 
+  useEffect(() => {
+    if (automatico && !jaBaixou.current) {
+      jaBaixou.current = true;
+      void baixar();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [automatico]);
+
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <span className="inline-flex flex-wrap items-center gap-3">
@@ -51,9 +73,9 @@ export default function BotaoBaixarExcel({ competencia, escopo }: { competencia:
           onClick={baixar}
           disabled={gerando}
           title="Planilha no modelo da contabilidade (CPF, Nome, Matrícula e uma coluna por verba), para importar em outro sistema"
-          className="btn-secondary !text-sm !py-2 disabled:opacity-60"
+          className={classe}
         >
-          {gerando ? "Gerando Excel..." : "⬇ Baixar Excel"}
+          {gerando ? "Gerando Excel..." : texto}
         </button>
         {erro && <span className="text-sm text-red-700">{erro}</span>}
       </span>

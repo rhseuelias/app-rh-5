@@ -29,6 +29,7 @@ import {
 } from "@/lib/leitura-folha";
 import { linhasDoPdf } from "@/lib/pdf-linhas";
 import AjustarLeitura from "@/components/lancamentos/AjustarLeitura";
+import BotaoBaixarExcel from "@/components/lancamentos/BotaoBaixarExcel";
 
 export interface FuncionarioImportacao extends ColaboradorRef {
   empresa: string;
@@ -962,6 +963,12 @@ export default function ImportarArquivoFolha({
             <div className="space-y-3 py-6 text-center">
               <p className="text-[18px] font-semibold text-emerald-800">Pronto! {gravados} valor{gravados === 1 ? "" : "es"} lançado{gravados === 1 ? "" : "s"}.</p>
               <p className={`${TXT} text-slate-600`}>A planilha vai atualizar agora. Confira os valores na grade.</p>
+              <div className="flex flex-col items-center gap-1 rounded-md bg-slate-50 px-4 py-3">
+                <p className={`${TXT} text-slate-700`}>
+                  A planilha <b>Movimento Variável</b> (modelo da contabilidade) foi gerada com os valores de <b>{rotuloMes}</b>.
+                </p>
+                <BotaoBaixarExcel competencia={competencia} escopo="todas" automatico texto="⬇ Baixar Movimento Variável de novo" />
+              </div>
               <button type="button" className="btn-primary" onClick={aoConcluir}>
                 Ver a planilha
               </button>
