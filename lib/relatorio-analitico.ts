@@ -3,7 +3,7 @@ import type { Colaborador, Empresa, FolhaCompetencia, FolhaLancamento, FolhaTipo
 import { colaboradorAtivoFolha } from "@/lib/folha-calculos";
 import { carregarPontoComHeranca } from "@/lib/ponto-herdado";
 import type { ColunaRel, GrupoRel, LinhaRel, OpcaoEscopo, RelatorioAnalitico } from "@/lib/relatorio-analitico-tipos";
-import { VERBAS_MODELO, type LinhaMovimento, type VerbaModelo } from "@/lib/xlsx-movimento-variavel";
+import type { LinhaMovimento, VerbaModelo } from "@/lib/xlsx-movimento-variavel";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -291,7 +291,19 @@ function codigoDoTipo(t: FolhaTipo): string {
 // Colunas EXATAS do modelo da contabilidade (arquivo MovVariavel_13.xlsx), na ordem dele.
 // Atenção: os espaços do cabeçalho são copiados letra por letra do modelo (alguns têm dois, outros um).
 // O sistema que importa recusa cabeçalho diferente e coluna que não existe no modelo.
-const COLUNAS_PADRAO: VerbaModelo[] = VERBAS_MODELO;
+// (a lista fica aqui, e não importada do gerador, porque o gerador usa "zlib" e só pode rodar no servidor)
+const COLUNAS_PADRAO: VerbaModelo[] = [
+  { codigo: "107", cabecalho: "107 - desconto farmácia - Valor" },
+  { codigo: "42", cabecalho: "42 - comissão s/ vendas  - Valor" },
+  { codigo: "431", cabecalho: "431 - desconto de vale avulso - Valor" },
+  { codigo: "17", cabecalho: "17 - hora extra 50%  - Referência" },
+  { codigo: "183", cabecalho: "183 - vale transporte custo da empresa - Valor" },
+  { codigo: "170", cabecalho: "170 - assistência médica total pago pela empresa - Valor" },
+  { codigo: "385", cabecalho: "385 - desconto quebra de caixa  - Valor" },
+  { codigo: "555", cabecalho: "555 - reembolso de despesas - Valor" },
+  { codigo: "442", cabecalho: "442 - gratificação - folha  - Valor" },
+  { codigo: "22", cabecalho: "22 - hora extra 100%  - Referência" },
+];
 
 function formatarDocumento(d: string): string {
   const n = d.replace(/\D/g, "");
