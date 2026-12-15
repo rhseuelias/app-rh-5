@@ -33,7 +33,7 @@ export async function GET(req: Request) {
   const unidadePorId = new Map(((uniRes.data ?? []) as Unidade[]).map((u) => [u.id, u]));
 
   const salvos = salvosRes.error ? [] : ((salvosRes.data ?? []) as Record<string, unknown>[]);
-  const todas: LinhaAdiantamento[] =
+  const todasBrutas: LinhaAdiantamento[] =
     salvos.length > 0
       ? salvos.map((s) => ({
           id: String(s.colaborador_id ?? s.id),
@@ -47,7 +47,9 @@ export async function GET(req: Request) {
         }))
       : montarLinhasAdiantamento((colRes.data ?? []) as Colaborador[], empresaPorId, unidadePorId);
 
-  const linhas = empresaFiltro ? todas.filter((l) => l.empresa === empresaFiltro) : todas;
+  const desligados = new Set(((colRes.data ?? []) as Colaborador[]).filter((c) => c.status === "desligado").map((c) => c.id));
+  const semDesligados = todasBrutas.filter((l) => !desligados.has(l.id));
+  const linhas = empresaFiltro ? semDesligados.filter((l) => l.empresa === empresaFiltro) : semDesligados;
   const empresas = Array.from(new Set(linhas.map((l) => l.empresa)));
   const ordem = [
     ...EMPRESAS_VT.filter((e) => empresas.includes(e)),

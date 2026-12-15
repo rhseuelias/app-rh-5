@@ -43,7 +43,7 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
   const jaSalvo = salvos.length > 0;
   const geradoEm = jaSalvo ? (salvos as { gerado_em: string }[]).map((s) => s.gerado_em).sort().slice(-1)[0] : null;
 
-  const todas: LinhaAdiantamento[] = jaSalvo
+  const todasBrutas: LinhaAdiantamento[] = jaSalvo
     ? (salvos as Record<string, unknown>[]).map((s) => ({
         id: String(s.colaborador_id ?? s.id),
         nome: String(s.nome ?? ""),
@@ -58,6 +58,10 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
         descontoVt: s.desconto_vt === null || s.desconto_vt === undefined ? null : Number(s.desconto_vt),
       }))
     : montarLinhasRelatorio((colaboradoresRes.data ?? []) as Colaborador[], empresaPorId, unidadePorId);
+
+  // Quem já foi desligado sai do relatório, mesmo que o mês tenha sido salvo antes do desligamento.
+  const desligados = new Set(((colaboradoresRes.data ?? []) as Colaborador[]).filter((c) => c.status === "desligado").map((c) => c.id));
+  const todas = todasBrutas.filter((l) => !desligados.has(l.id));
 
   const empresasComDados = Array.from(new Set(todas.map((l) => l.empresa)));
   const outras = empresasComDados.filter((e) => !(EMPRESAS_VT as readonly string[]).includes(e)).sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -74,7 +78,7 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
       const ad = l.temAdiantamento !== false;
       const vt = !!l.recebeVt;
       if (sit === "ambos") return ad && vt;
-      if (sit === "ad") return ad && !vt;
+      if (sit === "ad") return ad;
       if (sit === "vt") return vt && !ad;
       return true;
     });
@@ -223,7 +227,7 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
         {[
           { v: "todos", rotulo: "Todos" },
           { v: "ambos", rotulo: "Adiantamento e VT" },
-          { v: "ad", rotulo: "Só adiantamento" },
+          { v: "ad", rotulo: "Com adiantamento (todos)" },
           { v: "vt", rotulo: "Só VT" },
         ].map((o) => (
           <Link
