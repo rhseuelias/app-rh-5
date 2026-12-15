@@ -113,7 +113,6 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
   const href = (comp: string, emp: string = filtro, nomes: boolean = soNomes, situacao: string = sit, unids: string[] = unEscolhidas) =>
     `/departamento-pessoal/adiantamentos/relatorio?competencia=${comp}${emp !== "todas" ? `&empresa=${encodeURIComponent(emp)}` : ""}${nomes ? "&modo=nomes" : ""}${situacao !== "todos" ? `&sit=${situacao}` : ""}${unids.length ? `&un=${encodeURIComponent(unids.join("|"))}` : ""}`;
   const alternarUnidade = (u: string) => (unEscolhidas.includes(u) ? unEscolhidas.filter((x) => x !== u) : [...unEscolhidas, u]);
-  const tituloEmpresa = filtro === "todas" ? "Todas as empresas" : filtro;
 
   return (
     <div className="space-y-5">
@@ -244,8 +243,7 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
 
       <div className="hidden print:block">
         <p className="font-display text-2xl font-semibold uppercase">
-          Relatório de adiantamentos · {rotuloCompetencia(competencia)} · {tituloEmpresa}
-          {soNomes ? " · Só a situação" : ""}
+          Relatório de adiantamentos · {rotuloCompetencia(competencia)}
         </p>
       </div>
 
