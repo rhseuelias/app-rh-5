@@ -109,6 +109,7 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
   const semValorTotal = resumo.reduce((s, r) => s + r.semValor, 0);
 
   const soNomes = searchParams.modo === "nomes";
+  const soAd = sit === "ad"; // só adiantamento: esconde tudo de vale transporte
   const href = (comp: string, emp: string = filtro, nomes: boolean = soNomes, situacao: string = sit, unids: string[] = unEscolhidas) =>
     `/departamento-pessoal/adiantamentos/relatorio?competencia=${comp}${emp !== "todas" ? `&empresa=${encodeURIComponent(emp)}` : ""}${nomes ? "&modo=nomes" : ""}${situacao !== "todos" ? `&sit=${situacao}` : ""}${unids.length ? `&un=${encodeURIComponent(unids.join("|"))}` : ""}`;
   const alternarUnidade = (u: string) => (unEscolhidas.includes(u) ? unEscolhidas.filter((x) => x !== u) : [...unEscolhidas, u]);
@@ -227,7 +228,7 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
         {[
           { v: "todos", rotulo: "Todos" },
           { v: "ambos", rotulo: "Adiantamento e VT" },
-          { v: "ad", rotulo: "Com adiantamento (todos)" },
+          { v: "ad", rotulo: "Só adiantamento (todos)" },
           { v: "vt", rotulo: "Só VT" },
         ].map((o) => (
           <Link
@@ -279,7 +280,7 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
               <h2 className="text-xl font-semibold">{empresa}</h2>
               <p className="text-sm text-stone-600">
                 {r.quantidade} {r.quantidade === 1 ? "colaborador" : "colaboradores"}
-                {soNomes ? "" : ` · adiantamento ${moedaVT(r.total)} · desconto de VT ${moedaVT(r.desconto)}`}
+                {soNomes ? "" : soAd ? ` · adiantamento ${moedaVT(r.total)}` : ` · adiantamento ${moedaVT(r.total)} · desconto de VT ${moedaVT(r.desconto)}`}
               </p>
             </header>
             <table className="w-full text-sm">
@@ -289,16 +290,16 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
                   {soNomes ? (
                     <>
                       <th className="px-4 py-2">Adiantamento</th>
-                      <th className="px-4 py-2">Vale transporte</th>
+                      {!soAd && <th className="px-4 py-2">Vale transporte</th>}
                     </>
                   ) : (
                     <>
                       <th className="px-4 py-2">Cargo</th>
                       <th className="px-4 py-2">Matrícula</th>
-                      <th className="px-4 py-2">Situação</th>
+                      {!soAd && <th className="px-4 py-2">Situação</th>}
                       <th className="px-4 py-2 text-right">%</th>
                       <th className="px-4 py-2 text-right">Adiantamento</th>
-                      <th className="px-4 py-2 text-right">Desconto VT</th>
+                      {!soAd && <th className="px-4 py-2 text-right">Desconto VT</th>}
                     </>
                   )}
                 </tr>
@@ -306,8 +307,10 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
               <tbody>
                 {unidades.map((un) => {
                   const linhas = (porUnidade.get(un) ?? []).slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-                  const cols = soNomes ? 3 : 7;
-                  const subgrupos = [
+                  const cols = soNomes ? (soAd ? 2 : 3) : soAd ? 5 : 7;
+                  const subgrupos = soAd
+                    ? [{ chave: "ad", titulo: "Adiantamento", itens: linhas.filter((l) => l.temAdiantamento !== false) }].filter((g) => g.itens.length > 0)
+                    : [
                     { chave: "ambos", titulo: "Adiantamento e vale transporte", itens: linhas.filter((l) => l.temAdiantamento !== false && l.recebeVt) },
                     { chave: "ad", titulo: "Só adiantamento", itens: linhas.filter((l) => l.temAdiantamento !== false && !l.recebeVt) },
                     { chave: "vt", titulo: "Só vale transporte", itens: linhas.filter((l) => l.temAdiantamento === false && l.recebeVt) },
@@ -327,18 +330,18 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
                               {soNomes ? (
                                 <>
                                   <td className="px-4 py-2">{l.temAdiantamento !== false ? <b>Tem adiantamento</b> : <span className="text-stone-400">—</span>}</td>
-                                  <td className="px-4 py-2">{l.recebeVt ? <b>Tem VT</b> : <span className="text-stone-400">—</span>}</td>
+                                  {!soAd && <td className="px-4 py-2">{l.recebeVt ? <b>Tem VT</b> : <span className="text-stone-400">—</span>}</td>}
                                 </>
                               ) : (
                                 <>
                                   <td className="px-4 py-2 uppercase text-stone-600">{l.cargo || "—"}</td>
                                   <td className="px-4 py-2 text-stone-600">{l.matricula || "—"}</td>
-                                  <td className="px-4 py-2 text-stone-600">
+                                  {!soAd && (<td className="px-4 py-2 text-stone-600">
                                     {[l.temAdiantamento !== false ? "Adiantamento" : "", l.recebeVt ? "VT" : ""].filter(Boolean).join(" + ")}
-                                  </td>
+                                  </td>)}
                                   <td className="px-4 py-2 text-right tabular-nums">{l.temAdiantamento !== false && l.pct ? `${l.pct}%` : "—"}</td>
                                   <td className="px-4 py-2 text-right tabular-nums">{l.temAdiantamento === false || l.valor === null ? "—" : moedaVT(l.valor)}</td>
-                                  <td className="px-4 py-2 text-right tabular-nums">{l.descontoVt == null ? "—" : moedaVT(l.descontoVt)}</td>
+                                  {!soAd && <td className="px-4 py-2 text-right tabular-nums">{l.descontoVt == null ? "—" : moedaVT(l.descontoVt)}</td>}
                                 </>
                               )}
                             </tr>
@@ -362,7 +365,7 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
 
       {quantidadeTotal > 0 && !soNomes && (
         <p className="text-sm text-stone-600">
-          Total {filtro === "todas" ? "geral" : `de ${filtro}`}: adiantamento <b>{moedaVT(valorTotal)}</b> e desconto de VT <b>{moedaVT(descontoTotal)}</b>, para {quantidadeTotal} {quantidadeTotal === 1 ? "colaborador" : "colaboradores"}.
+          Total {filtro === "todas" ? "geral" : `de ${filtro}`}: adiantamento <b>{moedaVT(valorTotal)}</b>{soAd ? "" : <> e desconto de VT <b>{moedaVT(descontoTotal)}</b></>}, para {quantidadeTotal} {quantidadeTotal === 1 ? "colaborador" : "colaboradores"}.
           {semValorTotal > 0 &&
             ` ${semValorTotal} ${semValorTotal === 1 ? "colaborador está" : "colaboradores estão"} sem valor: a unidade não tem % de adiantamento definido (ou falta o salário no cadastro).`}
           {" "}Adiantamento = salário base × % da unidade. Desconto de VT = 6% do salário base, só para quem recebe VT e tem o desconto marcado no cadastro. Quem for desligado ou afastado sai da lista sozinho.
