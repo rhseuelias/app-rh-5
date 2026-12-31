@@ -5,6 +5,7 @@ import type { Colaborador, Empresa, Unidade } from "@/types/db";
 import { rotuloCompetencia } from "@/lib/beneficios-calculos";
 import { competenciaAtualSP, deslocarCompetencia, EMPRESAS_VT, moedaVT } from "@/lib/vale-transporte";
 import { montarLinhasRelatorio, type LinhaAdiantamento } from "@/lib/adiantamentos";
+import RelatorioUmaPagina from "@/components/RelatorioUmaPagina";
 import ImprimirBotao from "@/components/ImprimirBotao";
 import GerarAdiantamentosBotao from "@/components/GerarAdiantamentosBotao";
 
@@ -77,7 +78,7 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
     .filter((l) => {
       const ad = l.temAdiantamento !== false;
       const vt = !!l.recebeVt;
-      if (sit === "ambos") return ad && vt;
+      if (sit === "ambos") return ad || vt; // os dois, só adiantamento ou só VT
       if (sit === "ad") return ad;
       if (sit === "vt") return vt && !ad;
       return true;
@@ -115,7 +116,7 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
   const alternarUnidade = (u: string) => (unEscolhidas.includes(u) ? unEscolhidas.filter((x) => x !== u) : [...unEscolhidas, u]);
 
   return (
-    <div className="space-y-5">
+    <RelatorioUmaPagina>
       <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
         <div>
           <Link href="/departamento-pessoal/adiantamentos" className="text-xs font-medium text-brand-600 hover:underline">
@@ -247,7 +248,7 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="fora-da-impressao grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="card !py-3">
           <p className="text-2xl font-display font-semibold tabular-nums">{quantidadeTotal}</p>
           <p className="text-sm text-stone-600">colaboradores</p>
@@ -322,6 +323,13 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
                       </tr>
                       {subgrupos.map((g) => (
                         <Fragment key={g.chave}>
+                          {sit === "ambos" && (
+                            <tr className="border-b border-brand-200 bg-brand-50">
+                              <td colSpan={cols} className="px-4 py-1.5 text-sm font-bold uppercase tracking-wide">
+                                {g.titulo} · {g.itens.length}
+                              </td>
+                            </tr>
+                          )}
                           {g.itens.map((l) => (
                             <tr key={l.id + l.nome} className="border-b border-brand-100 last:border-b-0">
                               <td className="px-4 py-2 font-semibold uppercase">{l.nome}</td>
@@ -369,6 +377,6 @@ export default async function RelatorioAdiantamentosPage({ searchParams }: { sea
           {" "}Adiantamento = salário base × % da unidade. Desconto de VT = 6% do salário base, só para quem recebe VT e tem o desconto marcado no cadastro. Quem for desligado ou afastado sai da lista sozinho.
         </p>
       )}
-    </div>
+    </RelatorioUmaPagina>
   );
 }
