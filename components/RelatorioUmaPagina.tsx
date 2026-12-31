@@ -9,7 +9,9 @@ const ALTURA = 1035;
 const ESTILO = [
   '@media print {',
   '  @page { size: A4 portrait; margin: 8mm; }',
-  '  .min-h-screen { min-height: 0 !important; display: block !important; }',
+  '  .print\\:hidden { display: none !important; }',
+  '  .min-h-screen:not(.print\\:hidden) { min-height: 0 !important; display: block !important; }',
+  '  body, .min-h-screen { background: #fff !important; }',
   '}',
   '.imprimindo .print\\:hidden, .imprimindo .fora-da-impressao { display: none !important; }',
   '.imprimindo .print\\:block { display: block !important; }',
